@@ -84,6 +84,28 @@ ul.tick li::before{content:"✓";position:absolute;left:2px;color:var(--good);fo
 .muted{color:var(--muted);font-size:13px}
 .flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .mt{margin-top:12px}
+
+.badge{opacity:.75;font-size:10px;padding:2px 8px;font-weight:600}
+.today{background:linear-gradient(135deg,#14532d,#166534);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.today h2{font-size:20px;margin-bottom:10px}
+.today .grid{gap:10px}
+.today .num{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:12px}
+.today .bigstat{font-size:28px}
+.today .statlabel{color:#bbf7d0}
+.wa{background:#e7ffdb;border:1px solid #25d366;border-radius:14px;padding:14px;margin:12px 0}
+.wa b{color:#075e54}
+.wa .bubble{background:#fff;border-radius:12px;padding:10px 12px;margin:8px 0;box-shadow:0 1px 3px rgba(0,0,0,.12);font-size:14px}
+.btn.wa-btn{background:#25d366;color:#063b2e;text-decoration:none}
+.simple{display:none;text-align:center;padding:20px 10px}
+.simple.on{display:block}
+.simple .count{font-size:64px;font-weight:800;line-height:1}
+.simple button{display:block;width:100%;max-width:420px;margin:12px auto;padding:20px;font-size:20px;border:none;border-radius:16px;font-weight:800;cursor:pointer;color:#fff}
+.standee{max-width:420px;margin:0 auto;border:3px dashed var(--brand);border-radius:20px;padding:24px 18px;text-align:center;background:#fff}
+.standee .qrbox{width:190px;height:190px;margin:14px auto;border:2px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;padding:14px;background:#fffdf9}
+.standee .url{font-weight:800;color:#9a3412;word-break:break-all;font-size:15px}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:700}
+.toggle input{width:22px;height:22px}
+@media print{header,nav,.no-print{display:none!important}body{background:#fff}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </style>
 </head>
@@ -94,7 +116,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       <div class="logo">Dine<span>Flow</span></div>
       <div class="tagline">Smart Dining. Less Waiting.</div>
     </div>
-    <span class="badge">DEMO PROTOTYPE</span>
+    <span class="badge">Demo</span>
   </div>
   <nav id="tabs">
     <button data-view="customer" class="active">🧑 Customer</button>
@@ -110,12 +132,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <section class="view active" id="view-customer">
   <div class="hero">
     <span class="pill">📍 Demo restaurant: Rayudu Gari Military Hotel (demo data)</span>
-    <h1>Queue lo nilabadakunda, intlo nunchi join avvu.</h1>
-    <p>Join the remote queue from home, see your live position, and DineFlow tells you exactly when to leave — so your table is ready when you arrive. No standing outside, no walkouts.</p>
+    <h1>Skip the queue. Arrive when your table is ready.</h1>
+    <p>Join from home, see your live position, leave at the right time.</p>
   </div>
 
-  <div class="banner" id="readyBanner">🎉 Mee table ready! Please come to the host desk — your table is waiting for you.</div>
+  <div class="banner" id="readyBanner">🎉 Your table is ready! Please come to the host desk.</div>
 
+  <div id="custWa"></div>
   <div class="grid grid2">
     <div class="card">
       <h2>Join the remote queue</h2>
@@ -169,6 +192,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 
 <!-- ============ HOST ============ -->
 <section class="view" id="view-host">
+  <div class="today" id="todayPanel"></div>
+  <div class="card flex" style="justify-content:space-between">
+    <label class="toggle" style="margin:0"><input type="checkbox" id="simpleToggle" onchange="toggleSimple()"> Simple mode (staff)</label>
+    <span class="muted">Only 3 big buttons</span>
+  </div>
+  <div class="simple card" id="simpleMode"></div>
+  <div id="hostWa"></div>
+  <div id="hostFull">
   <div class="grid grid4" id="hostStats"></div>
   <div class="flex" style="margin-bottom:14px">
     <button class="btn green" id="simBtn" onclick="toggleSim()">▶ Simulate peak hour</button>
@@ -193,6 +224,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       <p class="sub">Tap a table to cycle: free → occupied → cleaning → free.</p>
       <div class="tables" id="tableMap"></div>
     </div>
+  </div>
   </div>
 </section>
 
@@ -229,6 +261,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
     <p>DineFlow turns the crowd outside your door into a managed remote queue — customers arrive exactly when their table is ready, order by QR, and your kitchen and waiters stay in sync.</p>
   </div>
 
+  <div class="today" id="todayPanelBiz"></div>
   <div class="grid grid3">
     <div class="card"><div class="statlabel">Walkouts saved</div><div class="bigstat">Fewer lost guests</div><p class="muted mt">People who see a 40-minute crowd walk away. A remote queue with a leave-now time keeps them — they wait at home, not at your door.</p></div>
     <div class="card"><div class="statlabel">Table turnover</div><div class="bigstat">Faster turns</div><p class="muted mt">QR ordering starts the kitchen earlier, bills are ready instantly, and the next party is already travelling in. More covers per evening.</p></div>
@@ -270,7 +303,23 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       <li><b>Week 3:</b> This platform live for queue + QR ordering with staff training.</li>
       <li><b>Week 4:</b> Compare walkouts/turnover vs baseline; agree success numbers and price.</li>
     </ul>
+    <p class="muted mt"><b>Pilot version:</b> customers join from their own phones and the host screen updates live, with WhatsApp alerts. This demo runs on a single device to show the flow.</p>
+    <div class="flex mt no-print"><button class="btn" onclick="shareDemo()">🔗 Share demo link</button></div>
     <p class="muted mt">Honest note: this is a demo prototype built for validation. The demo restaurant name is illustrative — no restaurant is a paying customer yet, and no real payments are processed.</p>
+  </div>
+  <div class="card mt">
+    <h2>🪧 Table QR standee (printable)</h2>
+    <p class="sub">Print this tent card for each table. In the pilot, a real scannable QR code is printed here.</p>
+    <div class="standee">
+      <div class="logo" style="color:#9a3412">Dine<span style="color:#f59e0b">Flow</span></div>
+      <h3 style="margin-top:6px">Rayudu Gari Military Hotel</h3>
+      <p class="muted">(demo restaurant)</p>
+      <div class="qrbox">QR code prints here in pilot</div>
+      <b>Scan to join queue / order</b>
+      <p class="url" id="standeeUrl"></p>
+      <p class="muted">No app needed. Join from your phone.</p>
+    </div>
+    <div class="flex mt no-print" style="justify-content:center"><button class="btn ghost" onclick="window.print()">🖨️ Print standee</button></div>
   </div>
 </section>
 </main>
@@ -372,9 +421,10 @@ function joinQueue(){
   var p = { id:uid("q"), name:name,
     size: parseInt(document.getElementById("custSize").value,10),
     source:"remote", status:"waiting", joinedAt:now(),
+    phone: document.getElementById("custPhone").value.trim(),
     travel: parseInt(document.getElementById("custDistance").value,10) };
   state.queue.push(p); state.myPartyId = p.id; save(); renderAll();
-  toast("✅ Queue lo join ayyaru, " + name + "!");
+  toast("✅ You joined the queue, " + name + "!");
 }
 function requestService(text){
   var me = myParty();
@@ -385,7 +435,7 @@ function requestService(text){
 
 /* ---------- host actions ---------- */
 function callParty(id){
-  state.queue.forEach(function(p){ if(p.id===id) p.status="called"; });
+  state.queue.forEach(function(p){ if(p.id===id){ p.status="called"; waAlert(p,"called"); } });
   save(); renderAll(); toast("📣 Party called — table ready soon");
 }
 function seatParty(id){
@@ -396,6 +446,7 @@ function seatParty(id){
   fit.status = "occupied"; fit.party = party.name;
   party.status = "seated"; party.table = fit.id;
   if(party.source === "remote"){ state.stats.seatedRemote++; state.stats.walkoutsSaved++; }
+  waAlert(party, "seated");
   save(); renderAll();
   toast("🪑 " + party.name + " seated at " + fit.id);
 }
@@ -484,6 +535,68 @@ function toggleSim(){
   }, 4500);
 }
 
+/* ---------- WhatsApp alert (demo) ---------- */
+var lastAlert = null;
+function waAlert(party, kind){
+  var tableTxt = party.table ? " Table " + party.table + " is ready for you." : "";
+  var msg = kind === "seated"
+    ? "Hello " + party.name + ", your table is ready at Rayudu Gari Military Hotel." + tableTxt + " Please come to the host desk. - DineFlow"
+    : "Hello " + party.name + ", your table is almost ready at Rayudu Gari Military Hotel. Please reach the host desk in a few minutes. - DineFlow";
+  lastAlert = {partyId: party.id, name: party.name, phone: party.phone || "", msg: msg, kind: kind};
+}
+function waCard(){
+  if(!lastAlert) return "";
+  var digits = (lastAlert.phone || "").replace(/\D/g,"");
+  var link = digits ? "https://wa.me/" + digits + "?text=" + encodeURIComponent(lastAlert.msg) : "";
+  return '<div class="wa"><b>💬 WhatsApp alert (demo preview)</b>' +
+    '<div class="bubble">' + esc(lastAlert.msg) + '</div>' +
+    (link ? '<a class="btn wa-btn small" target="_blank" rel="noopener" href="' + link + '">Send via WhatsApp (demo)</a>'
+          : '<span class="muted">Add a phone number when joining to enable the WhatsApp send button.</span>') +
+    '<p class="muted mt">Demo only — no message is sent automatically. In the pilot, this alert goes automatically.</p></div>';
+}
+function toggleSimple(){
+  var on = document.getElementById("simpleToggle").checked;
+  document.getElementById("simpleMode").classList.toggle("on", on);
+  document.getElementById("hostFull").style.display = on ? "none" : "";
+  renderSimple();
+}
+function simpleNext(action){
+  var w = waitingParties();
+  if(!w.length){ toast("Queue empty"); return; }
+  if(action==="call") callParty(w[0].id);
+  else if(action==="seat") seatParty(w[0].id);
+  else noShow(w[0].id);
+}
+function renderSimple(){
+  var box = document.getElementById("simpleMode");
+  if(!box) return;
+  var w = waitingParties();
+  box.innerHTML = '<div class="statlabel">Parties waiting</div><div class="count">' + w.length + '</div>' +
+    '<p class="muted">' + (w.length ? "Next: " + esc(w[0].name) + " · " + w[0].size + " people" : "No one waiting") + '</p>' +
+    '<button style="background:#f59e0b" onclick="simpleNext(\'call\')">📣 Call Next</button>' +
+    '<button style="background:#166534" onclick="simpleNext(\'seat\')">🪑 Seat</button>' +
+    '<button style="background:#b91c1c" onclick="simpleNext(\'noshow\')">✖ No-show</button>';
+}
+function todayHTML(){
+  var waiting = waitingParties();
+  var avgWait = waiting.length ? Math.round(waiting.reduce(function(s,p,i){ return s + estWaitFor(i); },0)/waiting.length) : 0;
+  var occupied = state.tables.filter(function(t){ return t.status==="occupied"; }).length;
+  var turnover = state.stats.seatedRemote + 38;
+  var saved = state.stats.walkoutsSaved * 600;
+  return '<h2>📊 Today at your restaurant</h2><div class="grid grid4">' +
+    '<div class="num"><div class="statlabel">Walkouts saved</div><div class="bigstat">' + state.stats.walkoutsSaved + '</div><p>guests who stayed</p></div>' +
+    '<div class="num"><div class="statlabel">Est. revenue saved</div><div class="bigstat">' + inr(saved) + '</div><p>estimate: saved × ₹600 avg bill</p></div>' +
+    '<div class="num"><div class="statlabel">Parties seated</div><div class="bigstat">' + turnover + '</div><p>' + occupied + ' tables busy now</p></div>' +
+    '<div class="num"><div class="statlabel">Avg wait</div><div class="bigstat">' + avgWait + ' min</div><p>' + waiting.length + ' parties in queue</p></div>' +
+    '</div><p style="margin-top:10px;opacity:.9">Table turnover today: <b>' + turnover + ' parties</b> · Remote parties seated: <b>' + state.stats.seatedRemote + '</b></p>';
+}
+function shareDemo(){
+  var url = location.href;
+  if(navigator.share){ navigator.share({title:"DineFlow demo", text:"Skip the queue. Arrive when your table is ready.", url:url}).catch(function(){}); return; }
+  if(navigator.clipboard){ navigator.clipboard.writeText(url).then(function(){ toast("🔗 Demo link copied"); }); }
+  else toast(url);
+}
+
 /* ---------- rendering ---------- */
 function renderMyStatus(){
   var box = document.getElementById("myStatus");
@@ -505,7 +618,7 @@ function renderMyStatus(){
   var wait = estWaitFor(idx);
   var leaveIn = wait - me.travel;
   var advice, cls;
-  if(me.status === "called"){ advice = "🎉 Mee table ready! Please come to the host desk now."; cls = "go"; }
+  if(me.status === "called"){ advice = "🎉 Your table is ready! Please come to the host desk now."; cls = "go"; }
   else if(leaveIn <= 0){ advice = "🚗 Leave now! By the time you reach, your table will be ready."; cls = "go"; }
   else if(leaveIn <= 10){ advice = "⏰ Get ready — leave in about " + leaveIn + " min."; cls = "here"; }
   else { advice = "🏠 Relax at home — leave in about " + leaveIn + " min. We will keep your place."; cls = "wait"; }
@@ -618,7 +731,13 @@ function renderWaiter(){
 }
 function renderAll(){
   renderMyStatus(); renderMenu(); renderCart(); renderBill();
-  renderHost(); renderKitchen(); renderWaiter();
+  renderHost(); renderKitchen(); renderWaiter(); renderSimple();
+  document.getElementById("todayPanel").innerHTML = todayHTML();
+  document.getElementById("todayPanelBiz").innerHTML = todayHTML();
+  document.getElementById("hostWa").innerHTML = waCard();
+  var me = myParty();
+  document.getElementById("custWa").innerHTML = (lastAlert && me && lastAlert.partyId===me.id) ? waCard() : "";
+  document.getElementById("standeeUrl").textContent = location.href;
 }
 
 /* ---------- tabs ---------- */
