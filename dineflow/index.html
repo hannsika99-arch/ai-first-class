@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DineFlow — Smart Dining. Less Waiting.</title>
+<meta name="description" content="DineFlow demo: remote virtual queue with leave-now timing, QR ordering, kitchen and waiter coordination for busy restaurants.">
+<style>
+:root{
+  --bg:#fff8ef; --card:#ffffff; --ink:#241a12; --muted:#7a6a5c;
+  --brand:#c2410c; --brand2:#166534; --accent:#f59e0b;
+  --line:#f0e2d0; --soft:#fff1de; --good:#15803d; --bad:#b91c1c; --warn:#b45309;
+  --radius:16px; --shadow:0 6px 24px rgba(120,60,10,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#7c2d12,#c2410c);color:#fff;padding:14px 16px 10px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.logo span{color:#fcd34d}
+.tagline{font-size:13px;opacity:.92}
+.badge{margin-left:auto;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.4px}
+nav{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer}
+nav button.active{background:#fff;color:#9a3412;border-color:#fff}
+main{max-width:1080px;margin:0 auto;padding:16px 14px 60px}
+.view{display:none}.view.active{display:block}
+.hero{background:linear-gradient(135deg,#431407,#9a3412);color:#fff;border-radius:20px;padding:22px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.hero h1{font-size:clamp(22px,5vw,34px);line-height:1.15;margin-bottom:8px}
+.hero p{opacity:.93;font-size:15px;max-width:640px}
+.hero .pill{display:inline-block;background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-bottom:10px}
+.grid{display:grid;gap:14px}
+@media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}.grid4{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font-size:18px;margin-bottom:4px}
+.card h3{font-size:15px;margin-bottom:6px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fffdf9;color:var(--ink)}
+.btn{display:inline-block;border:none;cursor:pointer;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:700;background:var(--brand);color:#fff;margin-top:12px}
+.btn.green{background:var(--brand2)} .btn.ghost{background:var(--soft);color:#9a3412;border:1px solid var(--line)}
+.btn.small{padding:7px 11px;font-size:13px;margin-top:0}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.bigstat{font-size:34px;font-weight:800;line-height:1.05}
+.statlabel{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.advice{border-radius:14px;padding:14px;font-weight:700;font-size:16px;margin-top:12px}
+.advice.go{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+.advice.wait{background:#fef9c3;color:#713f12;border:1px solid #fde68a}
+.advice.here{background:#ffedd5;color:#7c2d12;border:1px solid #fdba74}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border-bottom:none}
+.row .grow{flex:1;min-width:140px}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.3px}
+.chip.waiting{background:#fef9c3;color:#854d0e}.chip.called{background:#ffedd5;color:#9a3412}
+.chip.seated,.chip.ready,.chip.free{background:#dcfce7;color:#14532d}
+.chip.occupied{background:#fee2e2;color:#7f1d1d}.chip.cleaning{background:#e0e7ff;color:#3730a3}
+.chip.new{background:#fee2e2;color:#7f1d1d}.chip.preparing{background:#fef9c3;color:#854d0e}.chip.served{background:#e5e7eb;color:#374151}
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.table{border:2px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;background:#fffdf9}
+.table b{font-size:18px;display:block}
+.table small{color:var(--muted);display:block;font-size:11px;margin:2px 0 6px}
+.menu{display:grid;gap:10px}
+@media(min-width:640px){.menu{grid-template-columns:1fr 1fr}}
+.dish{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fffdf9;display:flex;gap:10px;align-items:flex-start}
+.dish .grow{flex:1}.dish b{font-size:15px}.dish p{color:var(--muted);font-size:12px}
+.price{font-weight:800;color:#9a3412;white-space:nowrap}
+.qty{display:flex;align-items:center;gap:8px;margin-top:8px}
+.qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--soft);font-size:16px;font-weight:800;cursor:pointer;color:#9a3412}
+.order{border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:14px;padding:13px;margin-bottom:11px;background:#fffdf9}
+.order.new{border-left-color:#dc2626}.order.preparing{border-left-color:#f59e0b}.order.ready{border-left-color:#16a34a}.order.served{border-left-color:#9ca3af;opacity:.75}
+.timer{font-variant-numeric:tabular-nums;font-weight:800}
+.timer.late{color:var(--bad)}
+.banner{display:none;background:#14532d;color:#fff;border-radius:14px;padding:14px 16px;font-weight:700;margin-bottom:14px}
+.banner.show{display:block}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#241a12;color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;font-size:14px;transition:transform .3s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.price-card{border:2px solid var(--line);border-radius:18px;padding:18px;background:#fffdf9}
+.price-card.featured{border-color:var(--brand);background:#fff7ed}
+.price-card .amt{font-size:32px;font-weight:800;color:#9a3412}
+ul.tick{list-style:none;margin-top:10px}
+ul.tick li{padding:5px 0 5px 24px;position:relative;font-size:14px}
+ul.tick li::before{content:"✓";position:absolute;left:2px;color:var(--good);font-weight:800}
+.muted{color:var(--muted);font-size:13px}
+.flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mt{margin-top:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div>
+      <div class="logo">Dine<span>Flow</span></div>
+      <div class="tagline">Smart Dining. Less Waiting.</div>
+    </div>
+    <span class="badge">DEMO PROTOTYPE</span>
+  </div>
+  <nav id="tabs">
+    <button data-view="customer" class="active">🧑 Customer</button>
+    <button data-view="host">🛎️ Host / Manager</button>
+    <button data-view="kitchen">👨‍🍳 Kitchen</button>
+    <button data-view="waiter">🍽️ Waiter</button>
+    <button data-view="business">💼 Business</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============ CUSTOMER ============ -->
+<section class="view active" id="view-customer">
+  <div class="hero">
+    <span class="pill">📍 Demo restaurant: Rayudu Gari Military Hotel (demo data)</span>
+    <h1>Queue lo nilabadakunda, intlo nunchi join avvu.</h1>
+    <p>Join the remote queue from home, see your live position, and DineFlow tells you exactly when to leave — so your table is ready when you arrive. No standing outside, no walkouts.</p>
+  </div>
+
+  <div class="banner" id="readyBanner">🎉 Mee table ready! Please come to the host desk — your table is waiting for you.</div>
+
+  <div class="grid grid2">
+    <div class="card">
+      <h2>Join the remote queue</h2>
+      <p class="sub">Free to join. We hold your place while you travel.</p>
+      <label>Your name</label>
+      <input id="custName" placeholder="e.g. Priya Sharma" autocomplete="name">
+      <label>Party size</label>
+      <select id="custSize">
+        <option value="2">2 people</option><option value="3">3 people</option>
+        <option value="4" selected>4 people</option><option value="5">5 people</option>
+        <option value="6">6 people</option><option value="8">8+ people (family)</option>
+      </select>
+      <label>How far are you? (travel time)</label>
+      <select id="custDistance">
+        <option value="5">Nearby — 5 min</option>
+        <option value="15" selected>~2 km — 15 min</option>
+        <option value="25">~5 km — 25 min</option>
+        <option value="40">~10 km — 40 min</option>
+      </select>
+      <label>Phone (optional, for WhatsApp alerts)</label>
+      <input id="custPhone" placeholder="+91 ..." inputmode="tel">
+      <button class="btn" onclick="joinQueue()">Join queue →</button>
+      <p class="muted mt">Demo only — no real SMS/WhatsApp is sent and no data leaves your browser.</p>
+    </div>
+
+    <div class="card">
+      <h2>Your queue status</h2>
+      <p class="sub">Live position, estimated wait and leave-now advice.</p>
+      <div id="myStatus"><p class="muted">You have not joined yet. Join the queue to see your live position here.</p></div>
+      <div class="flex mt">
+        <button class="btn ghost small" onclick="requestService('Water')">💧 Request water</button>
+        <button class="btn ghost small" onclick="requestService('Extra plates')">🍽️ Extra plates</button>
+        <button class="btn ghost small" onclick="requestService('Bill please')">🧾 Bill please</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📱 QR menu — order from your table</h2>
+    <p class="sub">Scan, browse, order. The kitchen gets it instantly — no waiting to catch a waiter's eye.</p>
+    <div class="menu" id="menuGrid"></div>
+    <div id="cartBox" class="mt"></div>
+  </div>
+
+  <div class="card">
+    <h2>🧾 Your bill</h2>
+    <p class="sub">Live bill for orders placed from this device. Demo — no real payment is taken.</p>
+    <div id="billBox"><p class="muted">No orders yet.</p></div>
+  </div>
+</section>
+
+<!-- ============ HOST ============ -->
+<section class="view" id="view-host">
+  <div class="grid grid4" id="hostStats"></div>
+  <div class="flex" style="margin-bottom:14px">
+    <button class="btn green" id="simBtn" onclick="toggleSim()">▶ Simulate peak hour</button>
+    <button class="btn ghost" onclick="resetDemo()">↺ Reset demo data</button>
+  </div>
+  <div class="grid grid2">
+    <div class="card">
+      <h2>Live queue</h2>
+      <p class="sub">Remote + walk-in parties, in order. Call, then seat at a free table.</p>
+      <div id="queueList"></div>
+      <h3 class="mt">Add walk-in</h3>
+      <div class="flex">
+        <input id="walkName" placeholder="Walk-in name" style="flex:2;min-width:140px">
+        <select id="walkSize" style="flex:1;min-width:90px">
+          <option value="2">2</option><option value="4" selected>4</option><option value="6">6</option>
+        </select>
+        <button class="btn small" onclick="addWalkin()">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Table map</h2>
+      <p class="sub">Tap a table to cycle: free → occupied → cleaning → free.</p>
+      <div class="tables" id="tableMap"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KITCHEN ============ -->
+<section class="view" id="view-kitchen">
+  <div class="card">
+    <h2>👨‍🍳 Kitchen display</h2>
+    <p class="sub">Orders arrive the second the customer taps “Place order”. Move each ticket: New → Preparing → Ready.</p>
+    <div id="kitchenList"></div>
+  </div>
+</section>
+
+<!-- ============ WAITER ============ -->
+<section class="view" id="view-waiter">
+  <div class="grid grid2">
+    <div class="card">
+      <h2>🍽️ Ready to serve</h2>
+      <p class="sub">Kitchen-marked ready orders waiting for pickup.</p>
+      <div id="waiterOrders"></div>
+    </div>
+    <div class="card">
+      <h2>🔔 Table requests</h2>
+      <p class="sub">Water, plates, bill — customers ask from their phone, no shouting across the hall.</p>
+      <div id="requestList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BUSINESS ============ -->
+<section class="view" id="view-business">
+  <div class="hero">
+    <span class="pill">For restaurant owners</span>
+    <h1>Busy restaurant. Zero queue chaos.</h1>
+    <p>DineFlow turns the crowd outside your door into a managed remote queue — customers arrive exactly when their table is ready, order by QR, and your kitchen and waiters stay in sync.</p>
+  </div>
+
+  <div class="grid grid3">
+    <div class="card"><div class="statlabel">Walkouts saved</div><div class="bigstat">Fewer lost guests</div><p class="muted mt">People who see a 40-minute crowd walk away. A remote queue with a leave-now time keeps them — they wait at home, not at your door.</p></div>
+    <div class="card"><div class="statlabel">Table turnover</div><div class="bigstat">Faster turns</div><p class="muted mt">QR ordering starts the kitchen earlier, bills are ready instantly, and the next party is already travelling in. More covers per evening.</p></div>
+    <div class="card"><div class="statlabel">Staff coordination</div><div class="bigstat">One screen each</div><p class="muted mt">Host sees the queue, kitchen sees tickets, waiters see ready orders and requests. No paper slips, no confusion.</p></div>
+  </div>
+
+  <div class="grid grid2">
+    <div class="price-card featured">
+      <h3>Founding pilot</h3>
+      <div class="amt">₹999<span style="font-size:15px;color:var(--muted)">/month</span></div>
+      <p class="muted">For the first pilot restaurant, while we validate together.</p>
+      <ul class="tick">
+        <li>Remote queue + leave-now timing</li>
+        <li>Host dashboard + table map</li>
+        <li>QR menu and ordering</li>
+        <li>Kitchen + waiter screens</li>
+        <li>Weekly walkout/turnover report</li>
+      </ul>
+    </div>
+    <div class="price-card">
+      <h3>Standard</h3>
+      <div class="amt">₹1,999<span style="font-size:15px;color:var(--muted)">/month</span></div>
+      <p class="muted">After pilot validation, for busy restaurants.</p>
+      <ul class="tick">
+        <li>Everything in Founding pilot</li>
+        <li>WhatsApp queue alerts</li>
+        <li>Reservations</li>
+        <li>Loyalty and repeat-guest offers</li>
+        <li>Payments and POS integration</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card mt">
+    <h2>Pilot plan (4 weeks)</h2>
+    <ul class="tick">
+      <li><b>Week 1:</b> Owner interview + measure baseline wait, walkouts and table turnover on a peak day.</li>
+      <li><b>Week 2:</b> Manual WhatsApp concierge test of the remote queue — no app needed.</li>
+      <li><b>Week 3:</b> This platform live for queue + QR ordering with staff training.</li>
+      <li><b>Week 4:</b> Compare walkouts/turnover vs baseline; agree success numbers and price.</li>
+    </ul>
+    <p class="muted mt">Honest note: this is a demo prototype built for validation. The demo restaurant name is illustrative — no restaurant is a paying customer yet, and no real payments are processed.</p>
+  </div>
+</section>
+</main>
+
+<footer>DineFlow demo prototype · Built by Hannsika Guthula · Synthetic demo data only</footer>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* DineFlow demo — all state in-memory + localStorage. No backend, no real data. */
+var MENU = [
+  {id:"m1", name:"Military Mutton Curry", desc:"Signature slow-cooked mutton, house garam masala", price:349, tag:"⭐ Bestseller"},
+  {id:"m2", name:"Chicken Fry Piece Biryani", desc:"Dum biryani with spicy fried chicken pieces", price:299, tag:"⭐ Bestseller"},
+  {id:"m3", name:"Natukodi Pulusu", desc:"Country chicken curry, tamarind & red chilli", price:329, tag:"Chef special"},
+  {id:"m4", name:"Prawns Fry", desc:"Coastal prawns, curry leaves, pepper", price:319, tag:""},
+  {id:"m5", name:"Mutton Biryani", desc:"Seeraga samba rice, tender mutton pieces", price:379, tag:""},
+  {id:"m6", name:"Paneer Butter Masala", desc:"Creamy tomato gravy, soft paneer", price:249, tag:"Veg"},
+  {id:"m7", name:"Dal Tadka + Jeera Rice", desc:"Comfort combo, ghee tadka", price:199, tag:"Veg"},
+  {id:"m8", name:"Butter Naan (2 pc)", desc:"Tandoor fresh, butter brushed", price:79, tag:"Veg"},
+  {id:"m9", name:"Sweet Lassi", desc:"Thick curd, malai topping", price:99, tag:""},
+  {id:"m10", name:"Gulab Jamun (4 pc)", desc:"Warm, cardamom syrup", price:119, tag:""}
+];
+var NAMES = ["Ananya","Ravi Teja","Sneha","Kiran Kumar","Divya","Arun","Meghana","Vamsi","Harika","Sandeep","Lakshmi","Nikhil"];
+var LS_KEY = "dineflow-demo-v1";
+var state = null;
+var cart = {};
+var simTimer = null;
+var uid = function(p){ return p + Math.random().toString(36).slice(2,8); };
+var now = function(){ return Date.now(); };
+var minsAgo = function(m){ return now() - m*60000; };
+var inr = function(n){ return "₹" + n.toLocaleString("en-IN"); };
+
+function seed(){
+  return {
+    queue: [
+      {id:uid("q"), name:"Ananya Reddy", size:4, source:"remote", status:"waiting", joinedAt:minsAgo(18), travel:15},
+      {id:uid("q"), name:"Ravi Teja", size:2, source:"walkin", status:"waiting", joinedAt:minsAgo(14), travel:0},
+      {id:uid("q"), name:"Sneha & family", size:6, source:"remote", status:"waiting", joinedAt:minsAgo(11), travel:25},
+      {id:uid("q"), name:"Kiran Kumar", size:4, source:"remote", status:"waiting", joinedAt:minsAgo(7), travel:15},
+      {id:uid("q"), name:"Divya Sri", size:3, source:"walkin", status:"waiting", joinedAt:minsAgo(4), travel:0}
+    ],
+    tables: [
+      {id:"T1",seats:2,status:"occupied",party:"Ramesh"},{id:"T2",seats:4,status:"occupied",party:"Farah"},
+      {id:"T3",seats:4,status:"cleaning",party:""},{id:"T4",seats:6,status:"occupied",party:"Reddy family"},
+      {id:"T5",seats:2,status:"free",party:""},{id:"T6",seats:4,status:"occupied",party:"Imran"},
+      {id:"T7",seats:4,status:"free",party:""},{id:"T8",seats:8,status:"occupied",party:"Birthday group"},
+      {id:"T9",seats:2,status:"occupied",party:"Keerthi"},{id:"T10",seats:4,status:"cleaning",party:""},
+      {id:"T11",seats:6,status:"free",party:""},{id:"T12",seats:4,status:"occupied",party:"Surya"}
+    ],
+    orders: [
+      {id:uid("o"), table:"T2", party:"Farah", mine:false, status:"preparing", createdAt:minsAgo(12),
+       items:[{name:"Chicken Fry Piece Biryani",qty:2,price:299},{name:"Sweet Lassi",qty:2,price:99}]},
+      {id:uid("o"), table:"T4", party:"Reddy family", mine:false, status:"new", createdAt:minsAgo(3),
+       items:[{name:"Military Mutton Curry",qty:2,price:349},{name:"Butter Naan (2 pc)",qty:3,price:79}]},
+      {id:uid("o"), table:"T8", party:"Birthday group", mine:false, status:"ready", createdAt:minsAgo(21),
+       items:[{name:"Mutton Biryani",qty:4,price:379},{name:"Gulab Jamun (4 pc)",qty:2,price:119}]},
+      {id:uid("o"), table:"T6", party:"Imran", mine:false, status:"new", createdAt:minsAgo(1),
+       items:[{name:"Natukodi Pulusu",qty:1,price:329},{name:"Prawns Fry",qty:1,price:319}]}
+    ],
+    requests: [
+      {id:uid("r"), table:"T9", text:"Water", done:false, createdAt:minsAgo(2)},
+      {id:uid("r"), table:"T1", text:"Bill please", done:false, createdAt:minsAgo(5)}
+    ],
+    myPartyId: null,
+    stats: {seatedRemote: 14, walkoutsSaved: 9, baseRevenue: 28450, baseOrders: 96}
+  };
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){ state = JSON.parse(raw); return; }
+  }catch(e){}
+  state = seed(); save();
+}
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(function(){ t.classList.remove("show"); }, 3200);
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+/* ---------- queue logic ---------- */
+function waitingParties(){ return state.queue.filter(function(p){ return p.status==="waiting"||p.status==="called"; }); }
+function freeTables(){ return state.tables.filter(function(t){ return t.status==="free"; }); }
+/* Estimated wait: parties ahead seated at ~9 min each, offset by free tables. */
+function estWaitFor(index){
+  var free = freeTables().length;
+  var ahead = Math.max(0, index - free + 1);
+  return Math.max(0, ahead * 9);
+}
+function myParty(){
+  if(!state.myPartyId) return null;
+  return state.queue.filter(function(p){ return p.id===state.myPartyId; })[0] || null;
+}
+function joinQueue(){
+  var name = document.getElementById("custName").value.trim();
+  if(!name){ toast("Please enter your name"); return; }
+  var p = { id:uid("q"), name:name,
+    size: parseInt(document.getElementById("custSize").value,10),
+    source:"remote", status:"waiting", joinedAt:now(),
+    travel: parseInt(document.getElementById("custDistance").value,10) };
+  state.queue.push(p); state.myPartyId = p.id; save(); renderAll();
+  toast("✅ Queue lo join ayyaru, " + name + "!");
+}
+function requestService(text){
+  var me = myParty();
+  var table = me && me.table ? me.table : "Queue";
+  state.requests.unshift({id:uid("r"), table:table, text:text, done:false, createdAt:now()});
+  save(); renderAll(); toast("🔔 Request sent to waiter: " + text);
+}
+
+/* ---------- host actions ---------- */
+function callParty(id){
+  state.queue.forEach(function(p){ if(p.id===id) p.status="called"; });
+  save(); renderAll(); toast("📣 Party called — table ready soon");
+}
+function seatParty(id){
+  var party = state.queue.filter(function(p){ return p.id===id; })[0];
+  if(!party) return;
+  var fit = freeTables().filter(function(t){ return t.seats >= party.size; })[0] || freeTables()[0];
+  if(!fit){ toast("No free table yet — mark one free first"); return; }
+  fit.status = "occupied"; fit.party = party.name;
+  party.status = "seated"; party.table = fit.id;
+  if(party.source === "remote"){ state.stats.seatedRemote++; state.stats.walkoutsSaved++; }
+  save(); renderAll();
+  toast("🪑 " + party.name + " seated at " + fit.id);
+}
+function noShow(id){
+  state.queue = state.queue.filter(function(p){ return p.id!==id; });
+  if(state.myPartyId===id) state.myPartyId=null;
+  save(); renderAll(); toast("Party removed (no-show)");
+}
+function addWalkin(){
+  var name = document.getElementById("walkName").value.trim();
+  if(!name){ toast("Enter walk-in name"); return; }
+  state.queue.push({id:uid("q"), name:name,
+    size:parseInt(document.getElementById("walkSize").value,10),
+    source:"walkin", status:"waiting", joinedAt:now(), travel:0});
+  document.getElementById("walkName").value="";
+  save(); renderAll(); toast("Walk-in added to queue");
+}
+function cycleTable(id){
+  state.tables.forEach(function(t){
+    if(t.id!==id) return;
+    if(t.status==="free"){ t.status="occupied"; t.party="Guest"; }
+    else if(t.status==="occupied"){ t.status="cleaning"; t.party=""; }
+    else { t.status="free"; t.party=""; }
+  });
+  save(); renderAll();
+}
+function resetDemo(){
+  state = seed(); cart = {}; save(); renderAll(); toast("Demo data reset");
+}
+
+/* ---------- orders ---------- */
+function changeQty(id, delta){
+  cart[id] = Math.max(0, (cart[id]||0) + delta);
+  if(cart[id]===0) delete cart[id];
+  renderMenu(); renderCart();
+}
+function cartItems(){
+  return Object.keys(cart).map(function(id){
+    var dish = MENU.filter(function(m){ return m.id===id; })[0];
+    return {name:dish.name, qty:cart[id], price:dish.price};
+  });
+}
+function placeOrder(){
+  var items = cartItems();
+  if(!items.length){ toast("Add at least one dish"); return; }
+  var me = myParty();
+  var order = { id:uid("o"), table: me && me.table ? me.table : "Takeaway",
+    party: me ? me.name : "Guest", mine:true, status:"new", createdAt:now(), items:items };
+  state.orders.unshift(order); cart = {}; save(); renderAll();
+  toast("🍳 Order sent to kitchen!");
+}
+function orderTotal(o){ return o.items.reduce(function(s,i){ return s + i.qty*i.price; }, 0); }
+function advanceOrder(id){
+  state.orders.forEach(function(o){
+    if(o.id!==id) return;
+    if(o.status==="new") o.status="preparing";
+    else if(o.status==="preparing") o.status="ready";
+    else if(o.status==="ready") o.status="served";
+  });
+  save(); renderAll();
+}
+function doneRequest(id){
+  state.requests.forEach(function(r){ if(r.id===id) r.done=true; });
+  save(); renderAll();
+}
+
+/* ---------- peak simulation ---------- */
+function toggleSim(){
+  var btn = document.getElementById("simBtn");
+  if(simTimer){ clearInterval(simTimer); simTimer=null; btn.textContent="▶ Simulate peak hour"; toast("Simulation stopped"); return; }
+  btn.textContent="⏸ Stop simulation"; toast("🔥 Peak hour simulation ON — watch queue & kitchen");
+  simTimer = setInterval(function(){
+    if(Math.random() < 0.65){
+      var name = NAMES[Math.floor(Math.random()*NAMES.length)];
+      state.queue.push({id:uid("q"), name:name, size:[2,3,4,4,6][Math.floor(Math.random()*5)],
+        source: Math.random()<0.7 ? "remote" : "walkin", status:"waiting", joinedAt:now(),
+        travel:[5,15,25][Math.floor(Math.random()*3)]});
+    } else {
+      var dish = MENU[Math.floor(Math.random()*6)];
+      var occupied = state.tables.filter(function(t){ return t.status==="occupied"; });
+      var t = occupied[Math.floor(Math.random()*occupied.length)];
+      if(t) state.orders.unshift({id:uid("o"), table:t.id, party:t.party||"Guest", mine:false,
+        status:"new", createdAt:now(), items:[{name:dish.name, qty:1+Math.floor(Math.random()*3), price:dish.price}]});
+    }
+    save(); renderAll();
+  }, 4500);
+}
+
+/* ---------- rendering ---------- */
+function renderMyStatus(){
+  var box = document.getElementById("myStatus");
+  var banner = document.getElementById("readyBanner");
+  var me = myParty();
+  if(!me){
+    box.innerHTML = '<p class="muted">You have not joined yet. Join the queue to see your live position here.</p>';
+    banner.classList.remove("show"); return;
+  }
+  if(me.status === "seated"){
+    banner.classList.add("show");
+    box.innerHTML = '<div class="bigstat">Table ' + esc(me.table||"") + '</div>' +
+      '<p class="muted">You are seated, ' + esc(me.name) + '. Order from the QR menu below — enjoy your meal! 🍽️</p>';
+    return;
+  }
+  banner.classList.toggle("show", me.status === "called");
+  var list = waitingParties();
+  var idx = list.map(function(p){ return p.id; }).indexOf(me.id);
+  var wait = estWaitFor(idx);
+  var leaveIn = wait - me.travel;
+  var advice, cls;
+  if(me.status === "called"){ advice = "🎉 Mee table ready! Please come to the host desk now."; cls = "go"; }
+  else if(leaveIn <= 0){ advice = "🚗 Leave now! By the time you reach, your table will be ready."; cls = "go"; }
+  else if(leaveIn <= 10){ advice = "⏰ Get ready — leave in about " + leaveIn + " min."; cls = "here"; }
+  else { advice = "🏠 Relax at home — leave in about " + leaveIn + " min. We will keep your place."; cls = "wait"; }
+  box.innerHTML =
+    '<div class="grid grid3">' +
+      '<div><div class="statlabel">Position</div><div class="bigstat">#' + (idx+1) + '</div></div>' +
+      '<div><div class="statlabel">Est. wait</div><div class="bigstat">' + wait + '<span style="font-size:16px"> min</span></div></div>' +
+      '<div><div class="statlabel">Travel</div><div class="bigstat">' + me.travel + '<span style="font-size:16px"> min</span></div></div>' +
+    '</div>' +
+    '<div class="advice ' + cls + '">' + advice + '</div>' +
+    '<p class="muted mt">' + esc(me.name) + ' · party of ' + me.size + ' · joined ' +
+      Math.max(0, Math.round((now()-me.joinedAt)/60000)) + ' min ago</p>';
+}
+function renderMenu(){
+  document.getElementById("menuGrid").innerHTML = MENU.map(function(m){
+    var q = cart[m.id] || 0;
+    return '<div class="dish"><div class="grow"><b>' + esc(m.name) + '</b> ' +
+      (m.tag ? '<span class="chip called">' + esc(m.tag) + '</span>' : '') +
+      '<p>' + esc(m.desc) + '</p>' +
+      '<div class="qty"><button onclick="changeQty(\'' + m.id + '\',-1)">−</button><b>' + q +
+      '</b><button onclick="changeQty(\'' + m.id + '\',1)">+</button></div></div>' +
+      '<div class="price">' + inr(m.price) + '</div></div>';
+  }).join("");
+}
+function renderCart(){
+  var items = cartItems();
+  var box = document.getElementById("cartBox");
+  if(!items.length){ box.innerHTML = '<p class="muted">Your cart is empty — tap + on a dish.</p>'; return; }
+  var total = items.reduce(function(s,i){ return s + i.qty*i.price; }, 0);
+  box.innerHTML = items.map(function(i){
+    return '<div class="row"><span class="grow">' + esc(i.name) + ' × ' + i.qty + '</span><b>' + inr(i.qty*i.price) + '</b></div>';
+  }).join("") +
+  '<div class="row"><span class="grow"><b>Total</b></span><b>' + inr(total) + '</b></div>' +
+  '<button class="btn green" onclick="placeOrder()">Place order → kitchen</button>';
+}
+function renderBill(){
+  var mine = state.orders.filter(function(o){ return o.mine; });
+  var box = document.getElementById("billBox");
+  if(!mine.length){ box.innerHTML = '<p class="muted">No orders yet.</p>'; return; }
+  var subtotal = mine.reduce(function(s,o){ return s + orderTotal(o); }, 0);
+  var gst = Math.round(subtotal * 0.05);
+  box.innerHTML = mine.map(function(o){
+    return '<div class="row"><span class="grow">' +
+      o.items.map(function(i){ return esc(i.name) + ' ×' + i.qty; }).join(", ") +
+      ' <span class="chip ' + o.status + '">' + o.status + '</span></span><b>' + inr(orderTotal(o)) + '</b></div>';
+  }).join("") +
+  '<div class="row"><span class="grow">Subtotal</span><span>' + inr(subtotal) + '</span></div>' +
+  '<div class="row"><span class="grow">GST (5%)</span><span>' + inr(gst) + '</span></div>' +
+  '<div class="row"><span class="grow"><b>Grand total</b></span><b>' + inr(subtotal+gst) + '</b></div>' +
+  '<button class="btn" onclick="toast(\'Demo only — no real payment taken. In production: UPI/card payment link here.\')">Pay ' + inr(subtotal+gst) + ' (demo)</button>';
+}
+function renderHost(){
+  var waiting = waitingParties();
+  var revenue = state.stats.baseRevenue + state.orders.reduce(function(s,o){ return s + orderTotal(o); }, 0);
+  var avgWait = waiting.length ? Math.round(waiting.reduce(function(s,p,i){ return s + estWaitFor(i); },0)/waiting.length) : 0;
+  document.getElementById("hostStats").innerHTML =
+    '<div class="card"><div class="statlabel">In queue</div><div class="bigstat">' + waiting.length + '</div><p class="muted">parties waiting</p></div>' +
+    '<div class="card"><div class="statlabel">Avg est. wait</div><div class="bigstat">' + avgWait + '<span style="font-size:16px"> min</span></div><p class="muted">leave-now timing on</p></div>' +
+    '<div class="card"><div class="statlabel">Walkouts saved today</div><div class="bigstat">' + state.stats.walkoutsSaved + '</div><p class="muted">remote parties seated: ' + state.stats.seatedRemote + '</p></div>' +
+    '<div class="card"><div class="statlabel">Today revenue (demo)</div><div class="bigstat" style="font-size:26px">' + inr(revenue) + '</div><p class="muted">' + (state.stats.baseOrders + state.orders.length) + ' orders</p></div>';
+
+  document.getElementById("queueList").innerHTML = waiting.length ? waiting.map(function(p,i){
+    return '<div class="row"><div class="grow"><b>#' + (i+1) + ' ' + esc(p.name) + '</b> · ' + p.size + ' people<br>' +
+      '<span class="muted">' + (p.source==="remote" ? "📱 remote · " + p.travel + " min away" : "🚶 walk-in") +
+      ' · waiting ' + Math.max(0,Math.round((now()-p.joinedAt)/60000)) + ' min · est. ' + estWaitFor(i) + ' min</span></div>' +
+      '<span class="chip ' + p.status + '">' + p.status + '</span>' +
+      (p.status==="waiting" ? '<button class="btn ghost small" onclick="callParty(\'' + p.id + '\')">Call</button>' : '') +
+      '<button class="btn green small" onclick="seatParty(\'' + p.id + '\')">Seat</button>' +
+      '<button class="btn ghost small" onclick="noShow(\'' + p.id + '\')">No-show</button></div>';
+  }).join("") : '<p class="muted">Queue empty. Add a walk-in or simulate peak hour.</p>';
+
+  document.getElementById("tableMap").innerHTML = state.tables.map(function(t){
+    return '<div class="table" onclick="cycleTable(\'' + t.id + '\')" style="cursor:pointer"><b>' + t.id + '</b>' +
+      '<small>' + t.seats + ' seats' + (t.party ? ' · ' + esc(t.party) : '') + '</small>' +
+      '<span class="chip ' + t.status + '">' + t.status + '</span></div>';
+  }).join("");
+}
+function elapsed(o){
+  var m = Math.floor((now()-o.createdAt)/60000);
+  var s = Math.floor(((now()-o.createdAt)%60000)/1000);
+  return {text: m + ":" + (s<10?"0":"") + s, late: m >= 15};
+}
+function orderCard(o, actionLabel){
+  var e = elapsed(o);
+  return '<div class="order ' + o.status + '"><div class="flex"><b>Table ' + esc(o.table) + '</b>' +
+    '<span class="muted">' + esc(o.party) + '</span><span class="chip ' + o.status + '">' + o.status + '</span>' +
+    '<span class="timer' + (e.late && o.status!=="served" ? " late" : "") + '" style="margin-left:auto">⏱ ' + e.text + '</span></div>' +
+    o.items.map(function(i){ return '<div class="row"><span class="grow">' + esc(i.name) + '</span><b>×' + i.qty + '</b></div>'; }).join("") +
+    (actionLabel ? '<button class="btn small mt" onclick="advanceOrder(\'' + o.id + '\')">' + actionLabel + '</button>' : '') +
+    '</div>';
+}
+function renderKitchen(){
+  var active = state.orders.filter(function(o){ return o.status!=="served"; });
+  document.getElementById("kitchenList").innerHTML = active.length ? active.map(function(o){
+    var label = o.status==="new" ? "Start preparing →" : o.status==="preparing" ? "Mark ready ✓" : "";
+    return orderCard(o, label);
+  }).join("") : '<p class="muted">No active orders. Place one from the Customer tab.</p>';
+}
+function renderWaiter(){
+  var ready = state.orders.filter(function(o){ return o.status==="ready"; });
+  document.getElementById("waiterOrders").innerHTML = ready.length ?
+    ready.map(function(o){ return orderCard(o, "Served ✓"); }).join("") :
+    '<p class="muted">Nothing ready yet. Kitchen tickets will appear here.</p>';
+  var open = state.requests.filter(function(r){ return !r.done; });
+  document.getElementById("requestList").innerHTML = open.length ? open.map(function(r){
+    return '<div class="row"><div class="grow"><b>Table ' + esc(r.table) + '</b> — ' + esc(r.text) +
+      '<br><span class="muted">' + Math.max(0,Math.round((now()-r.createdAt)/60000)) + ' min ago</span></div>' +
+      '<button class="btn green small" onclick="doneRequest(\'' + r.id + '\')">Done</button></div>';
+  }).join("") : '<p class="muted">No open requests.</p>';
+}
+function renderAll(){
+  renderMyStatus(); renderMenu(); renderCart(); renderBill();
+  renderHost(); renderKitchen(); renderWaiter();
+}
+
+/* ---------- tabs ---------- */
+document.getElementById("tabs").addEventListener("click", function(ev){
+  var btn = ev.target.closest("button[data-view]");
+  if(!btn) return;
+  document.querySelectorAll("#tabs button").forEach(function(b){ b.classList.toggle("active", b===btn); });
+  document.querySelectorAll(".view").forEach(function(v){ v.classList.toggle("active", v.id === "view-" + btn.dataset.view); });
+  renderAll();
+});
+load();
+renderAll();
+setInterval(function(){ renderMyStatus(); renderKitchen(); renderWaiter(); }, 30000);
+</script>
+</body>
+</html>
