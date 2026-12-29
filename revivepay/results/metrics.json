@@ -1,0 +1,109 @@
+{
+  "total_transactions": 600,
+  "total_failed_value_inr": 644808.0,
+  "agent": {
+    "recovered_count": 446,
+    "recovery_rate_pct": 74.33,
+    "amount_recovered_inr": 475084.0
+  },
+  "naive_baseline": {
+    "recovered_count": 237,
+    "recovery_rate_pct": 39.5,
+    "amount_recovered_inr": 260981.0
+  },
+  "uplift": {
+    "extra_recoveries": 209,
+    "extra_amount_inr": 214103.0,
+    "recovery_rate_points": 34.83
+  },
+  "by_reason": {
+    "auth_failure": {
+      "count": 96,
+      "agent_recovered": 78,
+      "naive_recovered": 48,
+      "agent_amount": 72868.0
+    },
+    "bank_downtime": {
+      "count": 108,
+      "agent_recovered": 94,
+      "naive_recovered": 53,
+      "agent_amount": 83394.0
+    },
+    "card_expired": {
+      "count": 45,
+      "agent_recovered": 23,
+      "naive_recovered": 4,
+      "agent_amount": 19133.0
+    },
+    "insufficient_funds": {
+      "count": 150,
+      "agent_recovered": 94,
+      "naive_recovered": 36,
+      "agent_amount": 97654.0
+    },
+    "limit_exceeded": {
+      "count": 52,
+      "agent_recovered": 36,
+      "naive_recovered": 12,
+      "agent_amount": 33399.0
+    },
+    "upi_timeout": {
+      "count": 149,
+      "agent_recovered": 121,
+      "naive_recovered": 84,
+      "agent_amount": 168636.0
+    }
+  },
+  "by_channel": {
+    "email": {
+      "count": 22,
+      "agent_recovered": 19,
+      "naive_recovered": 10,
+      "agent_amount": 24998.0
+    },
+    "payment_link": {
+      "count": 45,
+      "agent_recovered": 23,
+      "naive_recovered": 4,
+      "agent_amount": 19133.0
+    },
+    "sms": {
+      "count": 46,
+      "agent_recovered": 37,
+      "naive_recovered": 18,
+      "agent_amount": 31576.0
+    },
+    "whatsapp": {
+      "count": 487,
+      "agent_recovered": 367,
+      "naive_recovered": 205,
+      "agent_amount": 399377.0
+    }
+  },
+  "by_method": {
+    "card": {
+      "count": 158,
+      "agent_recovered": 102,
+      "naive_recovered": 46,
+      "agent_amount": 99498.0
+    },
+    "netbanking": {
+      "count": 46,
+      "agent_recovered": 33,
+      "naive_recovered": 12,
+      "agent_amount": 32953.0
+    },
+    "upi": {
+      "count": 366,
+      "agent_recovered": 291,
+      "naive_recovered": 169,
+      "agent_amount": 324292.0
+    },
+    "wallet": {
+      "count": 30,
+      "agent_recovered": 20,
+      "naive_recovered": 10,
+      "agent_amount": 18341.0
+    }
+  }
+}
